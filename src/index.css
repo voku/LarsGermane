@@ -74,7 +74,9 @@ body {
 /* ---------- Torn paper ----------
  * The outline is one full layer minus four strips of "missing" paper. Strips
  * are tiled at a fixed pixel size, so tears look the same on short and tall
- * sheets; --shift slides them so that neighbouring sheets never match. */
+ * sheets; --shift slides them so that neighbouring sheets never match. The full
+ * layer starts a little further in than the strips: if both ended on the same
+ * pixel, zoomed displays would show a hairline along the edge. */
 
 .paper,
 .btn,
@@ -95,9 +97,9 @@ body {
     url("/textures/tear-right.svg"),
     url("/textures/tear-top.svg"),
     url("/textures/tear-bottom.svg");
-  mask-size: auto, var(--edge-x) 900px, var(--edge-x) 900px, 900px var(--edge-top), 900px var(--edge-y);
+  mask-size: calc(100% - var(--edge-x) * 0.4) calc(100% - (var(--edge-top) + var(--edge-y)) * 0.2), var(--edge-x) 900px, var(--edge-x) 900px, 900px var(--edge-top), 900px var(--edge-y);
   mask-repeat: no-repeat, repeat-y, repeat-y, repeat-x, repeat-x;
-  mask-position: 0 0, left var(--shift), right var(--shift), var(--shift) top, var(--shift) bottom;
+  mask-position: 50% calc(var(--edge-top) * 0.2), left var(--shift), right var(--shift), var(--shift) top, var(--shift) bottom;
   mask-composite: subtract, add, add, add;
 }
 
@@ -143,9 +145,9 @@ body {
   position: absolute;
   z-index: -1;
   mask-image: linear-gradient(#000 0 0), url("/textures/rip-top.svg"), url("/textures/rip-bottom.svg");
-  mask-size: auto, 1800px 54px, 1800px 54px;
+  mask-size: 100% calc(100% - 8px), 1800px 54px, 1800px 54px;
   mask-repeat: no-repeat, repeat-x, repeat-x;
-  mask-position: 0 0, var(--shift, 0px) top, var(--shift, 0px) bottom;
+  mask-position: center, var(--shift, 0px) top, var(--shift, 0px) bottom;
   mask-composite: subtract, add;
 }
 
