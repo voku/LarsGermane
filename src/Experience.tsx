@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {createPortal} from 'react-dom';
 import {AnimatePresence, motion, useReducedMotion, useScroll, useSpring} from 'motion/react';
-import {Command, Flame, Volume2, VolumeX} from 'lucide-react';
+import {Command, Flame, FlameKindling} from 'lucide-react';
 
 export const SECTIONS = [
   {id: 'about', label: 'Über mich', hint: 'Wer ist voku?'},
@@ -126,13 +127,14 @@ export const ScrollProgress = () => {
   return <motion.div aria-hidden="true" className="scroll-progress" style={{scaleX}} />;
 };
 
+/** Id of the section in the middle of the viewport; empty while the hero is showing. */
 export const useActiveSection = () => {
   const [active, setActive] = useState<string>('');
   useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter((e): e is HTMLElement => !!e);
+    const els = ['start', ...SECTIONS.map((s) => s.id)].map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => e.isIntersecting && setActive(e.target.id));
+        entries.forEach((e) => e.isIntersecting && setActive(e.target.id === 'start' ? '' : e.target.id));
       },
       {rootMargin: '-45% 0px -50% 0px'},
     );
@@ -143,7 +145,7 @@ export const useActiveSection = () => {
 };
 
 export const SectionRail = ({active}: Readonly<{active: string}>) => (
-  <nav aria-label="Abschnitte" className="section-rail">
+  <nav aria-label="Abschnitte" className="section-rail" data-visible={active !== ''}>
     {SECTIONS.map((s) => (
       <button key={s.id} type="button" onClick={() => goTo(s.id)} data-active={active === s.id} aria-label={s.label} className="rail-dot">
         <span className="rail-label">{s.label}</span>
@@ -160,17 +162,17 @@ export const Reveal = ({children, delay = 0, className = ''}: Readonly<{children
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : {opacity: 0, y: 40, filter: 'blur(6px)'}}
-      whileInView={{opacity: 1, y: 0, filter: 'blur(0px)'}}
+      initial={reduce ? false : {opacity: 0, y: 32}}
+      whileInView={{opacity: 1, y: 0}}
       viewport={{once: true, margin: '-80px'}}
-      transition={{duration: 0.8, delay, ease: [0.22, 1, 0.36, 1]}}
+      transition={{duration: 0.7, delay, ease: [0.22, 1, 0.36, 1]}}
     >
       {children}
     </motion.div>
   );
 };
 
-/** 3D tilt with a moving specular glare — pure CSS variables, no re-render. */
+/** Slight 3D tilt towards the cursor — pure CSS variables, no re-render. */
 export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; className?: string}>) => {
   const ref = useRef<HTMLDivElement>(null);
   const coarse = useCoarsePointer();
@@ -180,10 +182,8 @@ export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; 
     const r = el.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width;
     const py = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(0.5 - py) * 9}deg`);
-    el.style.setProperty('--ry', `${(px - 0.5) * 11}deg`);
-    el.style.setProperty('--gx', `${px * 100}%`);
-    el.style.setProperty('--gy', `${py * 100}%`);
+    el.style.setProperty('--rx', `${(0.5 - py) * 5}deg`);
+    el.style.setProperty('--ry', `${(px - 0.5) * 6}deg`);
   }, []);
   const reset = useCallback(() => {
     const el = ref.current;
@@ -195,7 +195,6 @@ export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; 
     <div className={`tilt-wrap ${className}`} onPointerMove={coarse ? undefined : onMove} onPointerLeave={reset}>
       <div ref={ref} className="tilt">
         {children}
-        <span className="tilt-glare" aria-hidden="true" />
       </div>
     </div>
   );
@@ -248,9 +247,8 @@ export const SoundToggle = () => {
   useEffect(() => () => void audio.current?.ctx.close(), []);
 
   return (
-    <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} title="Lagerfeuer-Atmosphäre" className="fab">
-      {on ? <Volume2 size={18} /> : <VolumeX size={18} />}
-      <Flame size={14} className={on ? 'text-gold' : 'opacity-50'} />
+    <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} title={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} className="icon-btn">
+      {on ? <Flame size={22} aria-hidden="true" /> : <FlameKindling size={22} aria-hidden="true" />}
     </button>
   );
 };
@@ -296,56 +294,59 @@ export const CommandPalette = () => {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="fab" aria-label="Schnellnavigation öffnen (Strg+K)" title="Strg/⌘ + K">
-        <Command size={18} />
+      <button type="button" onClick={() => setOpen(true)} className="icon-btn hidden sm:inline-flex" aria-label="Schnellnavigation öffnen (Strg+K)" title="Schnellnavigation (Strg/⌘ + K)">
+        <Command size={20} aria-hidden="true" />
       </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div className="palette-backdrop" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onClick={() => setOpen(false)}>
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Schnellnavigation"
-              className="palette"
-              initial={{y: -20, scale: 0.97, opacity: 0}}
-              animate={{y: 0, scale: 1, opacity: 1}}
-              exit={{y: -10, scale: 0.98, opacity: 0}}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setIdx(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    setIdx((i) => Math.min(i + 1, results.length - 1));
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    setIdx((i) => Math.max(i - 1, 0));
-                  } else if (e.key === 'Enter') choose(idx);
-                }}
-                placeholder="Wohin soll die Reise gehen?"
-                className="palette-input"
-              />
-              <ul>
-                {results.map((r, i) => (
-                  <li key={r.key}>
-                    <button type="button" data-active={i === idx} onMouseEnter={() => setIdx(i)} onClick={() => choose(i)} className="palette-item">
-                      <span>{r.label}</span>
-                      <span className="opacity-60">{r.hint}</span>
-                    </button>
-                  </li>
-                ))}
-                {results.length === 0 && <li className="p-4 text-center opacity-60">Nichts gefunden.</li>}
-              </ul>
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div className="palette-backdrop" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} onClick={() => setOpen(false)}>
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Schnellnavigation"
+                className="palette"
+                initial={{y: -20, scale: 0.97, opacity: 0}}
+                animate={{y: 0, scale: 1, opacity: 1}}
+                exit={{y: -10, scale: 0.98, opacity: 0}}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input
+                  autoFocus
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setIdx(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setIdx((i) => Math.min(i + 1, results.length - 1));
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setIdx((i) => Math.max(i - 1, 0));
+                    } else if (e.key === 'Enter') choose(idx);
+                  }}
+                  placeholder="Wohin soll die Reise gehen?"
+                  className="palette-input"
+                />
+                <ul>
+                  {results.map((r, i) => (
+                    <li key={r.key}>
+                      <button type="button" data-active={i === idx} onMouseEnter={() => setIdx(i)} onClick={() => choose(i)} className="palette-item">
+                        <span>{r.label}</span>
+                        <span className="opacity-60">{r.hint}</span>
+                      </button>
+                    </li>
+                  ))}
+                  {results.length === 0 && <li className="p-4 text-center opacity-60">Nichts gefunden.</li>}
+                </ul>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </>
   );
 };
