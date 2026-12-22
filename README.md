@@ -8,7 +8,8 @@ Lars Germane is a production-ready Vite + React portfolio site with a handcrafte
 - Custom SVG ornaments and themed typography
 - Static Vite build output suitable for CDN or GitHub Pages hosting
 - Automated GitHub Pages deployment workflow
-- Immersive layer (`src/Experience.tsx`): intro curtain, canvas ember particles reacting to the cursor, torchlight cursor glow, hero parallax (scroll + mouse), scroll-linked timeline, 3D tilt cards, section rail, `Ctrl/⌘+K` command palette and an opt-in synthesized campfire soundscape (Web Audio). All motion respects `prefers-reduced-motion`.
+- Torn-parchment sheets, scorched-earth and oak surfaces: seamless textures plus tiled SVG edge masks in `public/textures/`, composed in `src/index.css` (`.paper`, `.banner`, `.btn`)
+- Immersive layer (`src/Experience.tsx`): intro curtain, canvas ember particles reacting to the cursor, hero parallax (scroll + mouse), scroll-linked timeline, 3D tilt cards, section rail, `Ctrl/⌘+K` command palette and an opt-in synthesized campfire soundscape (Web Audio). All motion respects `prefers-reduced-motion`.
 
 ## Tech Stack
 
@@ -78,7 +79,10 @@ VITE_BASE_URL="/your-subpath/"
 
 ## Project Structure
 
-- `/src/App.tsx` — portfolio layout and themed UI sections
+- `/src/App.tsx` — page layout, navigation, hero, projects, skills and contact
+- `/src/CvSections.tsx` — career and education data and sections
+- `/src/Ornaments.tsx` — SVG ornaments and section headings
+- `/src/Experience.tsx` — motion, sound and quick-navigation layer
 - `/src/main.tsx` — React entry point
 - `/src/index.css` — global styling and theme rules
 - `/index.html` — HTML shell, fonts, and favicon wiring
