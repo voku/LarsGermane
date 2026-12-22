@@ -316,10 +316,14 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 4px;
   padding: 24px 16px 64px;
 }
+
+/* Auto margins centre the menu but, unlike justify-content, keep its top reachable when it overflows. */
+.nav-sheet > * { flex: none; }
+.nav-sheet > :first-child { margin-top: auto; }
+.nav-sheet > :last-child { margin-bottom: auto; }
 
 .nav-sheet a {
   padding: 12px 24px;

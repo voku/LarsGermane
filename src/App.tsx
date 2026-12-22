@@ -1,4 +1,4 @@
-import {useEffect, useState, type CSSProperties} from 'react';
+import {useCallback, useEffect, useRef, useState, type CSSProperties} from 'react';
 import {AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform} from 'motion/react';
 import {
   Anvil,
@@ -19,38 +19,43 @@ import {
   X,
 } from 'lucide-react';
 import {EducationSection, ExperienceSection} from './CvSections';
-import {CommandPalette, Embers, Intro, Reveal, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection} from './Experience';
+import {CommandPalette, Embers, Intro, Reveal, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection, useScrollLock} from './Experience';
 import {CrossedAxes, RuneCompass, Rule, SectionHeading, WaxSeal} from './Ornaments';
 
 const getAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 const shift = (px: number) => ({'--shift': `${px}px`}) as CSSProperties;
 
-const NavBar = ({active}: Readonly<{active: string}>) => {
-  const [isOpen, setIsOpen] = useState(false);
+type NavBarProps = Readonly<{active: string; isOpen: boolean; setIsOpen: (open: boolean) => void}>;
+
+const NavBar = ({active, isOpen, setIsOpen}: NavBarProps) => {
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setIsOpen(false), [setIsOpen]);
   const [scrolled, setScrolled] = useState(false);
   const {scrollY} = useScroll();
   useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 40));
 
+  useScrollLock(isOpen);
   useEffect(() => {
     if (!isOpen) return;
     const wide = window.matchMedia('(min-width: 1024px)');
-    const close = () => setIsOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    document.documentElement.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    wide.addEventListener('change', close);
-    return () => {
-      document.documentElement.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
-      wide.removeEventListener('change', close);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      closeMenu();
+      menuButton.current?.focus();
     };
-  }, [isOpen]);
+    window.addEventListener('keydown', onKey);
+    wide.addEventListener('change', closeMenu);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', closeMenu);
+    };
+  }, [isOpen, closeMenu]);
 
   return (
     <nav aria-label="Hauptnavigation" className="nav" data-solid={scrolled || isOpen}>
       <div className="wrap flex h-16 items-center justify-between gap-6">
-        <a href="#start" onClick={() => setIsOpen(false)} className="flex items-center gap-3 text-parchment transition-colors hover:text-gold-light" aria-label="Zum Seitenanfang">
+        <a href="#start" onClick={closeMenu} className="flex items-center gap-3 text-parchment transition-colors hover:text-gold-light" aria-label="Zum Seitenanfang">
           <RuneCompass className="h-10 w-10" />
           <span className={`font-cinzel text-base font-bold tracking-wide whitespace-nowrap transition-opacity lg:hidden xl:inline duration-300 ${active || isOpen ? 'opacity-100' : 'opacity-0'}`}>Lars Moelleken</span>
         </a>
@@ -65,8 +70,9 @@ const NavBar = ({active}: Readonly<{active: string}>) => {
 
         <div className="-mr-2.5 flex items-center">
           <SoundToggle />
-          <CommandPalette />
+          <CommandPalette onOpen={closeMenu} />
           <button
+            ref={menuButton}
             type="button"
             className="icon-btn lg:hidden"
             onClick={() => setIsOpen(!isOpen)}
@@ -83,7 +89,7 @@ const NavBar = ({active}: Readonly<{active: string}>) => {
         {isOpen && (
           <motion.div id="nav-sheet" className="nav-sheet earth lg:hidden" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.2}}>
             {SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} data-active={active === s.id} onClick={() => setIsOpen(false)}>
+              <a key={s.id} href={`#${s.id}`} data-active={active === s.id} onClick={closeMenu}>
                 {s.label}
               </a>
             ))}
@@ -430,13 +436,14 @@ const Contact = () => (
 
 export default function App() {
   const active = useActiveSection();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="earth overflow-x-clip selection:bg-gold selection:text-dirt">
       <Intro />
       <ScrollProgress />
-      <NavBar active={active} />
+      <NavBar active={active} isOpen={menuOpen} setIsOpen={setMenuOpen} />
       <SectionRail active={active} />
-      <main>
+      <main inert={menuOpen}>
         <Hero />
         <About />
         <ExperienceSection />

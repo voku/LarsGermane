@@ -127,6 +127,20 @@ export const ScrollProgress = () => {
   return <motion.div aria-hidden="true" className="scroll-progress" style={{scaleX}} />;
 };
 
+let scrollLocks = 0;
+
+/** Stops the page from scrolling while any overlay is active; the last one to close releases it. */
+export const useScrollLock = (active: boolean) =>
+  useEffect(() => {
+    if (!active) return;
+    scrollLocks++;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      scrollLocks--;
+      if (scrollLocks === 0) document.documentElement.style.overflow = '';
+    };
+  }, [active]);
+
 /** Id of the section in the middle of the viewport; empty while the hero is showing. */
 export const useActiveSection = () => {
   const [active, setActive] = useState<string>('');
@@ -256,7 +270,7 @@ export const SoundToggle = () => {
 /* ------------------------------------------------------------------ */
 /* Command palette (⌘K / Ctrl+K)                                       */
 /* ------------------------------------------------------------------ */
-export const CommandPalette = () => {
+export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
@@ -284,8 +298,9 @@ export const CommandPalette = () => {
     if (open) {
       setQ('');
       setIdx(0);
+      onOpen();
     }
-  }, [open]);
+  }, [open, onOpen]);
 
   const choose = (i: number) => {
     results[i]?.run();
@@ -363,9 +378,9 @@ export const Intro = () => {
       return !reduce;
     }
   });
+  useScrollLock(show);
   useEffect(() => {
     if (!show) return;
-    document.documentElement.style.overflow = 'hidden';
     const t = setTimeout(() => {
       setShow(false);
       try {
@@ -374,10 +389,7 @@ export const Intro = () => {
         /* storage unavailable */
       }
     }, 2200);
-    return () => {
-      clearTimeout(t);
-      document.documentElement.style.overflow = '';
-    };
+    return () => clearTimeout(t);
   }, [show]);
   return (
     <AnimatePresence>
