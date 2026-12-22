@@ -10,6 +10,7 @@ Lars Germane is a production-ready Vite + React portfolio site with a handcrafte
 - Automated GitHub Pages deployment workflow
 - Torn-parchment sheets, scorched-earth and oak surfaces: seamless textures plus tiled SVG edge masks in `public/textures/`, composed in `src/index.css` (`.paper`, `.banner`, `.btn`)
 - Immersive layer (`src/Experience.tsx`): intro curtain, canvas ember particles reacting to the cursor, hero parallax (scroll + mouse), scroll-linked timeline, 3D tilt cards, section rail, `Ctrl/⌘+K` command palette and an opt-in synthesized campfire soundscape (Web Audio). All motion respects `prefers-reduced-motion`.
+- "Legacy Slayer" mini game (`#slayer`): 45 seconds to throw axes at shields carrying removed or deprecated PHP features while sparing modern ones; playable by touch, mouse or number keys
 
 ## Tech Stack
 
@@ -83,6 +84,8 @@ VITE_BASE_URL="/your-subpath/"
 - `/src/CvSections.tsx` — career and education data and sections
 - `/src/Ornaments.tsx` — SVG ornaments and section headings
 - `/src/Experience.tsx` — motion, sound and quick-navigation layer
+- `/src/slayer.ts` — rules, ranks and the PHP facts of the mini game (pure functions)
+- `/src/LegacySlayer.tsx` — rendering, input and pausing of the mini game
 - `/src/main.tsx` — React entry point
 - `/src/index.css` — global styling and theme rules
 - `/index.html` — HTML shell, fonts, and favicon wiring

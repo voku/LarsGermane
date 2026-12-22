@@ -5,6 +5,51 @@ type SvgProps = Readonly<{className?: string}>;
 const AXE_HEAD =
   'M-2.6 -39 C5 -39 14 -42 24 -49 C32 -38 33 -18 23 -3 C20 -14 13 -21 2.6 -23 L-2.6 -23 Z M-2.6 -38 L-7.5 -36.5 L-7.5 -25.5 L-2.6 -24 Z';
 
+/** A single bearded axe, upright. */
+export const Axe = ({className = ''}: SvgProps) => (
+  <svg viewBox="-28 -52 56 104" className={className} aria-hidden="true">
+    <path d="M-1.9 -44 L1.9 -44 L2.6 50 L-2.6 50 Z" fill="#7b4a26" stroke="#2a1508" strokeWidth="1" />
+    <path d={AXE_HEAD} fill="#d9c9ab" stroke="#2a1508" strokeWidth="1.2" />
+    <path d="M24 -49 C32 -38 33 -18 23 -3 C27 -18 27 -35 24 -49 Z" fill="#fff6e2" />
+  </svg>
+);
+
+const SHIELD_PAINT = [
+  ['#7c2f1c', '#c9ab7c'],
+  ['#3d4a3a', '#b89a69'],
+  ['#5d3a20', '#a98a5c'],
+] as const;
+
+/** Round shield. Worn ones are cracked and chipped, sound ones have an unbroken golden rim. */
+export const Shield = ({worn, paint = 0, className = ''}: SvgProps & Readonly<{worn: boolean; paint?: number}>) => {
+  const [dark, light] = SHIELD_PAINT[paint % SHIELD_PAINT.length];
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill={worn ? '#2c1b10' : dark} />
+      {[0, 90, 180, 270].map((angle) => (
+        <path key={angle} d="M50 50 L50 6 A44 44 0 0 1 81.1 18.9 Z" fill={worn ? '#6f5940' : light} transform={`rotate(${angle} 50 50)`} />
+      ))}
+      <path d="M22 14 V86 M36 7 V93 M50 5 V95 M64 7 V93 M78 14 V86" stroke="#1a0d05" strokeWidth="1.1" opacity="0.55" />
+      {worn ? (
+        <>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#5b524a" strokeWidth="5" strokeDasharray="52 5 31 9 66 4 40 7" />
+          <path d="M31 3 L38 20 L32 31 L43 44 M96 38 L80 44 L72 38 L60 49 M62 97 L58 80 L66 70 L57 58 M4 66 L20 62 L27 69 L38 58" fill="none" stroke="#0c0502" strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M31 3 L38 20 L32 31 M96 38 L80 44 L72 38 M62 97 L58 80 L66 70" fill="none" stroke="#c9ab7c" strokeWidth="0.8" opacity="0.6" transform="translate(1.8 0.6)" />
+        </>
+      ) : (
+        <>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#6d4d1c" strokeWidth="7.5" />
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#ecca88" strokeWidth="5" />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+            <circle key={angle} cx="50" cy="4" r="2.1" fill="#6d4d1c" transform={`rotate(${angle + 22} 50 50)`} />
+          ))}
+        </>
+      )}
+      <circle cx="50" cy="50" r="13" fill={worn ? '#6b625a' : '#d3a855'} stroke="#1a0d05" strokeWidth="1.5" />
+    </svg>
+  );
+};
+
 /** Two crossed bearded axes. */
 export const CrossedAxes = ({className = ''}: SvgProps) => (
   <svg viewBox="0 0 100 86" className={className} fill="currentColor" aria-hidden="true">
