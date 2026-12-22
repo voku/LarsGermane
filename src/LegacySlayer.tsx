@@ -230,18 +230,20 @@ export const LegacySlayer = () => {
     if (phase !== 'playing' || !frame.current) return;
     const el = frame.current;
     const onHidden = () => document.hidden && pause();
-    const onOutside = (e: PointerEvent) => !el.contains(e.target as Node) && pause();
+    const onOutside = (e: Event) => !el.contains(e.target as Node) && pause();
     const io = new IntersectionObserver(([entry]) => entry.intersectionRatio < 0.25 && pause(), {threshold: [0.25]});
     const watch = setTimeout(() => io.observe(el), 1000); // after the smooth scroll to the arena
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('blur', pause);
     window.addEventListener('pointerdown', onOutside);
+    document.addEventListener('focusin', onOutside);
     return () => {
       clearTimeout(watch);
       io.disconnect();
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', pause);
       window.removeEventListener('pointerdown', onOutside);
+      document.removeEventListener('focusin', onOutside);
     };
   }, [phase, pause]);
 
@@ -276,15 +278,18 @@ export const LegacySlayer = () => {
 
   const {score} = game;
   useEffect(() => {
-    if (phase !== 'over' || score <= readBest()) return;
-    setBest(score);
+    if (phase !== 'over') return;
+    // The stored value may come from another tab; without storage only the one in memory is left.
+    const previous = Math.max(best, readBest());
+    setBest(Math.max(previous, score));
+    if (score <= previous) return;
     setIsRecord(true);
     try {
       localStorage.setItem(BEST_KEY, String(score));
     } catch {
       /* storage unavailable */
     }
-  }, [phase, score]);
+  }, [phase, score, best]);
 
   const seconds = Math.ceil(game.left / 1000);
   const factor = multiplier(game.streak);

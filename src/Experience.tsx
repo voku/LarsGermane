@@ -286,8 +286,9 @@ export const SoundToggle = () => {
     [],
   );
 
+  const label = `Sound ${on ? 'aus' : 'an'} (Lagerfeuer und Axtwürfe)`;
   return (
-    <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} title={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} className="icon-btn">
+    <button type="button" onClick={toggle} aria-pressed={on} aria-label={label} title={label} className="icon-btn">
       {on ? <Flame size={22} aria-hidden="true" /> : <FlameKindling size={22} aria-hidden="true" />}
     </button>
   );

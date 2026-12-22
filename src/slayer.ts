@@ -73,6 +73,8 @@ export type Game = Readonly<{
   dealt: number;
   lanes: number;
   targets: readonly Target[];
+  /** Ids of all shields an axe was thrown at, in that order. */
+  thrown: readonly number[];
   score: number;
   streak: number;
   lives: number;
@@ -120,6 +122,7 @@ export const newGame = (lanes: number, phase: Game['phase'] = 'playing', random:
   dealt: 0,
   lanes,
   targets: [],
+  thrown: [],
   score: 0,
   streak: 0,
   lives: LIVES,
@@ -134,8 +137,8 @@ export const tick = (g: Game, dt: number): Game => {
   if (g.phase !== 'playing') return g;
   const left = g.left - dt;
   if (left <= 0) {
-    // Axes already in the air still count.
-    const landed = g.targets.filter((t) => t.state === 'struck').reduce((acc, t) => impact(acc, t.id), g);
+    // Axes already in the air still count, in the order they were thrown. The others landed before.
+    const landed = g.thrown.reduce(impact, g);
     return {...landed, left: 0, phase: 'over', targets: []};
   }
   const wait = g.wait - dt;
@@ -155,7 +158,9 @@ const update = (g: Game, id: number, change: Partial<Target>) => g.targets.map((
 
 /** The axe has left the hand: the shield stops and can no longer escape. */
 export const strike = (g: Game, id: number): Game =>
-  g.phase === 'playing' && g.targets.some((t) => t.id === id && t.state === 'flying') ? {...g, targets: update(g, id, {state: 'struck'})} : g;
+  g.phase === 'playing' && g.targets.some((t) => t.id === id && t.state === 'flying')
+    ? {...g, thrown: [...g.thrown, id], targets: update(g, id, {state: 'struck'})}
+    : g;
 
 /** The axe has arrived. */
 export const impact = (g: Game, id: number): Game => {
