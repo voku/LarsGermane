@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {EducationSection, ExperienceSection} from './CvSections';
 import {CommandPalette, Embers, Intro, Reveal, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection, useScrollLock} from './Experience';
+import {LegacySlayer} from './LegacySlayer';
 import {CrossedAxes, RuneCompass, Rule, SectionHeading, WaxSeal} from './Ornaments';
 
 const getAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -157,7 +158,10 @@ const Hero = () => {
             <Rule className="mt-3 beside:mt-7" />
           </div>
           <p className="mt-3 font-cinzel text-[13px] leading-relaxed font-bold tracking-[0.08em] text-balance text-parchment-light uppercase [text-shadow:0_1px_4px_#000] sm:text-base beside:mt-6 beside:text-[clamp(1rem,1.3vw,1.125rem)] beside:tracking-[0.12em]">
-            Senior PHP Developer &bull; Software Architect &bull; Legacy Slayer
+            Senior PHP Developer &bull; Software Architect &bull;{' '}
+            <a href="#slayer" className="slayer-link">
+              Legacy Slayer
+            </a>
           </p>
           <p className="mt-2 text-lg leading-snug text-balance text-parchment-light italic [text-shadow:0_1px_5px_#000] sm:text-xl beside:mt-7 beside:text-2xl">
             Rund 20 Jahre Backend, Static Analysis &amp; Systemverständnis
@@ -437,6 +441,16 @@ const Contact = () => (
 export default function App() {
   const active = useActiveSection();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The sections do not exist yet when the browser looks for the #hash of a shared link.
+  useEffect(() => {
+    const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target || visit?.type !== 'navigate') return;
+    const jump = () => target.scrollIntoView({behavior: 'instant'});
+    jump();
+    const landed = window.scrollY;
+    void document.fonts.ready.then(() => window.scrollY === landed && jump());
+  }, []);
   return (
     <div className="earth overflow-x-clip selection:bg-gold selection:text-dirt">
       <Intro />
@@ -449,6 +463,7 @@ export default function App() {
         <ExperienceSection />
         <Projects />
         <Skills />
+        <LegacySlayer />
         <EducationSection />
         <Quote />
         <Contact />

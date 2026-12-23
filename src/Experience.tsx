@@ -217,6 +217,25 @@ export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; 
 /* ------------------------------------------------------------------ */
 /* Ambient soundscape (Web Audio, synthesized, opt-in)                 */
 /* ------------------------------------------------------------------ */
+/** Context for short effects; set only while the visitor has sound switched on. */
+let effects: AudioContext | null = null;
+
+/** Axe meets shield: a dull thud when it splits, a clank when it holds. */
+export const playStrike = (splits: boolean) => {
+  if (!effects) return;
+  const t = effects.currentTime;
+  const osc = effects.createOscillator();
+  const gain = effects.createGain();
+  osc.type = splits ? 'triangle' : 'square';
+  osc.frequency.setValueAtTime(splits ? 190 : 640, t);
+  osc.frequency.exponentialRampToValueAtTime(splits ? 45 : 430, t + 0.16);
+  gain.gain.setValueAtTime(splits ? 0.5 : 0.12, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  osc.connect(gain).connect(effects.destination);
+  osc.start(t);
+  osc.stop(t + 0.25);
+};
+
 export const SoundToggle = () => {
   const [on, setOn] = useState(false);
   const audio = useRef<{ctx: AudioContext; gain: GainNode} | null>(null);
@@ -255,13 +274,21 @@ export const SoundToggle = () => {
     } else if (audio.current) {
       audio.current.gain.gain.linearRampToValueAtTime(0, audio.current.ctx.currentTime + 0.6);
     }
+    effects = on ? null : (audio.current?.ctx ?? null);
     setOn(!on);
   };
 
-  useEffect(() => () => void audio.current?.ctx.close(), []);
+  useEffect(
+    () => () => {
+      effects = null;
+      void audio.current?.ctx.close();
+    },
+    [],
+  );
 
+  const label = `Sound ${on ? 'aus' : 'an'} (Lagerfeuer und Axtwürfe)`;
   return (
-    <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} title={on ? 'Lagerfeuer-Sound aus' : 'Lagerfeuer-Sound an'} className="icon-btn">
+    <button type="button" onClick={toggle} aria-pressed={on} aria-label={label} title={label} className="icon-btn">
       {on ? <Flame size={22} aria-hidden="true" /> : <FlameKindling size={22} aria-hidden="true" />}
     </button>
   );
@@ -278,6 +305,7 @@ export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
   const items = useMemo(
     () => [
       ...SECTIONS.map((s) => ({key: s.id, label: s.label, hint: s.hint, run: () => goTo(s.id)})),
+      {key: 'slayer', label: 'Legacy Slayer', hint: 'Wirf die Axt', run: () => goTo('slayer')},
       ...LINKS.map((l) => ({key: l.href, label: l.label, hint: 'extern', run: () => window.open(l.href, l.href.startsWith('mailto') ? '_self' : '_blank', 'noreferrer')})),
     ],
     [],
