@@ -443,17 +443,24 @@ const socials = [
 const MAIL = 'lars@moelleken.org';
 
 const CopyMail = () => {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<'Kopiert' | 'Nicht möglich' | null>(null);
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2500);
+    if (!result) return;
+    const timer = setTimeout(() => setResult(null), 2500);
     return () => clearTimeout(timer);
-  }, [copied]);
-  const copy = () => navigator.clipboard?.writeText(MAIL).then(() => setCopied(true), () => undefined);
+  }, [result]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(MAIL);
+      setResult('Kopiert');
+    } catch {
+      setResult('Nicht möglich'); // refused, or not available, as in some in-app browsers
+    }
+  };
   return (
     <button type="button" className="letter-copy" onClick={copy}>
-      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-      <span aria-live="polite">{copied ? 'Kopiert' : 'Adresse kopieren'}</span>
+      {result === 'Kopiert' ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      <span aria-live="polite">{result ?? 'Adresse kopieren'}</span>
     </button>
   );
 };
@@ -529,9 +536,20 @@ export default function App() {
     // The web fonts change the height of everything above: follow, unless the visitor has moved on.
     const landed = window.scrollY;
     const {top} = target.getBoundingClientRect();
+    const visitor = new AbortController();
+    const onInput = () => {
+      if (!document.querySelector('.intro')) visitor.abort(); // behind the gate nobody can scroll yet
+    };
+    for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+      window.addEventListener(type, onInput, {passive: true, signal: visitor.signal});
+    }
     void document.fonts.ready.then(() => {
-      if (window.scrollY === landed || Math.abs(target.getBoundingClientRect().top - top) < 120) jump();
+      // Dragging the scrollbar fires none of these events, but usually leads further away.
+      const isNear = window.scrollY === landed || Math.abs(target.getBoundingClientRect().top - top) < 120;
+      if (!visitor.signal.aborted && isNear) jump();
+      visitor.abort();
     });
+    return () => visitor.abort();
   }, []);
   return (
     <MotionConfig reducedMotion="user">

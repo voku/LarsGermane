@@ -638,6 +638,12 @@ body {
   }
 }
 
+/* Too narrow for one line next to the man. */
+@media (max-height: 540px) and (min-width: 600px) and (max-width: 799px) {
+  .hero-roles .slayer-link { display: block; width: fit-content; }
+  .hero-roles .slayer-link::before { content: none; }
+}
+
 /* Letters cut from the same worn hide as the paper. */
 .carved {
   font: 700 clamp(2.6rem, min(13.4vw, 11.5svh), 6.5rem)/0.98 var(--font-cinzel);
@@ -2084,7 +2090,7 @@ h2 + .heading-weapon {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .tilt { transition: none; transform: none; }
-  .print img, .btn, .btn svg, .btn:hover::before, .fold, .plate { transition: none; }
+  .print img, .btn, .btn svg, .btn:hover::before, .fold, .plate, .nav-link svg, .nav-link::after, .fold-toggle svg, .board-link svg, .rail-dot::before, .work-stamp { transition: none; }
   .paper:hover .print img, .btn:hover, .btn:active, .btn:hover svg { transform: none; }
   .work:hover .work-stamp { rotate: none; }
   .firelight { animation: none; opacity: 0.85; }
@@ -2094,7 +2100,7 @@ h2 + .heading-weapon {
 
 @media print {
   .intro, .nav, .section-rail, .scroll-progress, .palette-backdrop, .grain, .beam, canvas,
-  .hero-scene, .hero-shade, .finale-scene, .fuse, .fold-toggle, .print, .work-stamp, .letter-seal, .letter-copy, #slayer {
+  .hero-scene, .hero-shade, .finale-scene, .fuse, .fold-toggle, .carved svg, .initial, .about-text [aria-hidden], .print, .work-stamp, .letter-seal, .letter-copy, footer, #slayer {
     display: none !important;
   }
 
@@ -2104,6 +2110,8 @@ h2 + .heading-weapon {
   main [style*='opacity'] { opacity: 1 !important; transform: none !important; }
 
   main * { filter: none !important; mask: none !important; }
+  /* The word that the painted initial stands for on screen. */
+  .about-text .sr-only { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; overflow: visible !important; clip-path: none !important; }
   .hero { min-height: 0; }
   .hero .btn { display: none; }
   .hero-roles > * { display: block; }
@@ -2112,9 +2120,13 @@ h2 + .heading-weapon {
   .stations, .works, .spear, #skills .grid { display: block; max-width: none; padding: 0; margin: 0; overflow: visible; }
   .station, .work, .spear li, #skills .paper { height: auto; margin-bottom: 14px; }
   #skills .paper { padding-block: 0; }
+  .station-sheet { display: block !important; }
+  .quote { padding-block: 14px !important; }
+  .banner { margin-block: 0; padding-block: 14px; }
+  .about { display: block; break-inside: avoid; }
   .station-sheet, .work-text, .letter { padding: 0 !important; text-align: left !important; align-items: flex-start !important; }
   .plate { position: static; width: fit-content; padding: 0 !important; rotate: none !important; }
-  .marks { padding-left: 1.2em; list-style: disc; }
+  .marks { padding-left: 1.2em !important; border: 0 !important; list-style: disc; }
   .marks li { padding-left: 0; }
   .btn { padding: 0 !important; min-height: 0 !important; }
   .letter { rotate: none; }

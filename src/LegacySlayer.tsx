@@ -308,7 +308,7 @@ export const LegacySlayer = () => {
     if (phase !== 'paused') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.repeat || !frame.current) return;
-      if (e.target instanceof Element && e.target.closest('[role=dialog], .nav')) return; // closes that one instead
+      if (document.querySelector('[role=dialog], #nav-sheet')) return; // closes quick navigation or menu instead
       const {top, bottom, height} = frame.current.getBoundingClientRect();
       const inView = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
       if (inView > height / 2) resume();
