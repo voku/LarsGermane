@@ -6,10 +6,8 @@ import {
   Brackets,
   ChevronRight,
   GitFork,
-  Github,
   Globe,
   Hammer,
-  Linkedin,
   Mail,
   MapPin,
   Menu,
@@ -18,6 +16,7 @@ import {
   Type,
   X,
 } from 'lucide-react';
+import { Github, Linkedin } from './BrandIcons';
 import {EducationSection, ExperienceSection} from './CvSections';
 import {CommandPalette, Embers, Intro, Reveal, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection, useScrollLock} from './Experience';
 import {LegacySlayer} from './LegacySlayer';
