@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode} from 'react';
 import {ChevronRight, Flame, Pause, Share2} from 'lucide-react';
 import {Embers, playStrike} from './Experience';
-import {Axe, SectionHeading, Shield} from './Ornaments';
-import {impact, leave, LIVES, multiplier, newGame, rankFor, ROUND_MS, strike, tick, type Game, type News, type Target} from './slayer';
+import {Axe, CrossedAxes, SectionHeading, Shield, WaxSeal} from './Ornaments';
+import {impact, LEGACY, leave, LIVES, MODERN, multiplier, newGame, nextRank, RANKS, rankFor, ROUND_MS, strike, tick, type Game, type News, type Target} from './slayer';
 
 const TICK_MS = 100;
 const BEST_KEY = 'slayer-best';
@@ -26,6 +26,26 @@ const ShieldFace = ({target}: Readonly<{target: Pick<Target, 'relic' | 'paint'>}
   </>
 );
 
+const SPLINTERS = Array.from({length: 11}, (_, i) => ({'--turn': `${i * 33 - 14}deg`, '--reach': `${62 + ((i * 29) % 52)}px`}) as CSSProperties);
+
+/** Shields that hover over the village until somebody picks up the axe. */
+const DECOYS = [
+  {relic: LEGACY[0], paint: 0, x: 10, y: 27, hit: true},
+  {relic: MODERN[1], paint: 0, x: 88, y: 24, hit: false},
+  {relic: LEGACY[1], paint: 1, x: 90, y: 74, hit: false},
+  {relic: MODERN[0], paint: 1, x: 12, y: 78, hit: false},
+] as const;
+
+const Decoys = () =>
+  DECOYS.map(({relic, paint, x, y, hit}, i) => (
+    <div key={relic.code} className="slayer-decoy" style={{left: `${x}%`, top: `${y}%`, animationDelay: `${i * -1.7}s`}}>
+      <div className="slayer-face">
+        <ShieldFace target={{relic, paint}} />
+        {hit && <Axe className="slayer-stuck" />}
+      </div>
+    </div>
+  ));
+
 type TargetViewProps = Readonly<{target: Target; lanes: number; onHit: (target: Target, el: Element) => void; onLeave: (id: number) => void}>;
 
 const TargetView = ({target, lanes, onHit, onLeave}: TargetViewProps) => {
@@ -46,7 +66,10 @@ const TargetView = ({target, lanes, onHit, onLeave}: TargetViewProps) => {
         e.stopPropagation();
         onHit(target, e.currentTarget);
       }}
-      onAnimationEnd={() => onLeave(target.id)}
+      onAnimationEnd={(e) => {
+        // Flash and splinters end before the halves have fallen, and their event bubbles up to here.
+        if (!(e.target as Element).matches('.slayer-flash, .slayer-splinter')) onLeave(target.id);
+      }}
     >
       <div className="slayer-tilt">
         {target.state === 'split' ? (
@@ -57,6 +80,10 @@ const TargetView = ({target, lanes, onHit, onLeave}: TargetViewProps) => {
             <div className="slayer-half" data-side="right">
               <ShieldFace target={target} />
             </div>
+            <i className="slayer-flash" />
+            {SPLINTERS.map((style, i) => (
+              <i key={i} className="slayer-splinter" style={style} />
+            ))}
             <span className="slayer-points">+{target.points}</span>
           </>
         ) : (
@@ -114,23 +141,52 @@ const Result = ({game, best, isRecord, onRestart}: Readonly<{game: Game; best: n
     return () => clearTimeout(timer);
   }, []);
   const rank = rankFor(game.score);
+  const next = nextRank(game.score);
   const kills = `${game.kills} ${game.kills === 1 ? 'Altlast' : 'Altlasten'}`;
   return (
     <>
+      <div className="slayer-crest" aria-hidden="true">
+        <Shield worn={false} />
+        <CrossedAxes />
+      </div>
+      {isRecord && (
+        <div className="slayer-seal" aria-hidden="true">
+          <WaxSeal />
+          <span>Rekord</span>
+        </div>
+      )}
       <p className="card-kicker">{game.lives > 0 ? 'Die Zeit ist um' : 'Zu viel modernen Code erwischt'}</p>
       <h3 className="slayer-rank">{rank.title}</h3>
       <p className="text-lg leading-snug">{rank.line}</p>
-      <p className="mt-3 text-xl font-semibold">
-        {game.score} Punkte, {kills} erlegt
-      </p>
-      {best > 0 && <p className="text-base">{isRecord ? 'Neuer Rekord!' : `Dein Rekord: ${best} Punkte`}</p>}
-      <div className="mt-4 flex flex-wrap justify-center gap-3">
+      <dl className="slayer-stats">
+        <div>
+          <dt>Punkte</dt>
+          <dd>{game.score}</dd>
+        </div>
+        <div>
+          <dt>Erlegt</dt>
+          <dd>{game.kills}</dd>
+        </div>
+        <div>
+          <dt>{isRecord ? 'Neuer Rekord' : 'Rekord'}</dt>
+          <dd>{best}</dd>
+        </div>
+      </dl>
+      <div className="slayer-ladder">
+        <p aria-hidden="true">
+          {[...RANKS].reverse().map((r) => (
+            <i key={r.title} data-reached={game.score >= r.from} data-current={r === rank} title={r.title} />
+          ))}
+        </p>
+        <p>{next ? `Noch ${next.from - game.score} Punkte bis ${next.title}` : 'Höher geht es in diesem Dorf nicht.'}</p>
+      </div>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
         <button type="button" className="btn btn-wood" disabled={!armed} onClick={onRestart}>
           Noch mal
         </button>
         <button
           type="button"
-          className="btn btn-wood"
+          className="btn btn-parchment"
           disabled={!armed}
           onClick={async () => setShareLabel(await share(`Ich habe ${kills} aus PHP erlegt. Mein Rang: ${rank.title}. Schaffst du mehr als ${game.score} Punkte?`))}
         >
@@ -187,7 +243,7 @@ export const LegacySlayer = () => {
     frame.current?.scrollIntoView({block: 'start'});
   };
   const pause = useCallback(() => setGame((g) => (g.phase === 'playing' ? {...g, phase: 'paused'} : g)), []);
-  const resume = () => setGame((g) => (g.phase === 'paused' ? {...g, phase: 'playing'} : g));
+  const resume = useCallback(() => setGame((g) => (g.phase === 'paused' ? {...g, phase: 'playing'} : g)), []);
 
   const throwAxe = useCallback((clientX: number, clientY: number, target: Target | null) => {
     const box = field.current?.getBoundingClientRect();
@@ -247,6 +303,20 @@ export const LegacySlayer = () => {
     };
   }, [phase, pause]);
 
+  // On window, because the focus may be anywhere after a click has paused the round.
+  useEffect(() => {
+    if (phase !== 'paused') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat || !frame.current) return;
+      if (document.querySelector('[role=dialog], #nav-sheet')) return; // closes quick navigation or menu instead
+      const {top, bottom, height} = frame.current.getBoundingClientRect();
+      const inView = Math.min(bottom, window.innerHeight) - Math.max(top, 0);
+      if (inView > height / 2) resume();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, resume]);
+
   const {targets} = game;
   useEffect(() => {
     if (phase !== 'playing') return;
@@ -273,7 +343,9 @@ export const LegacySlayer = () => {
     // Leave the focus alone if the round was paused by something else that needs it, such as quick navigation.
     const {activeElement} = document;
     const isFree = activeElement === document.body || frame.current?.contains(activeElement);
-    if ((phase === 'paused' || phase === 'over') && isFree) panel.current?.focus({preventScroll: true});
+    if (!isFree) return;
+    if (phase === 'paused') panel.current?.querySelector('button')?.focus({preventScroll: true});
+    if (phase === 'over') panel.current?.focus({preventScroll: true});
   }, [phase]);
 
   const {score} = game;
@@ -295,9 +367,9 @@ export const LegacySlayer = () => {
   const factor = multiplier(game.streak);
 
   return (
-    <section id="slayer" className="section pt-0">
+    <section id="slayer" className="section">
       <div className="wrap">
-        <SectionHeading ornament="sword" title="Legacy Slayer" subtitle="Wirf die Axt auf Altlasten aus der PHP-Geschichte" />
+        <SectionHeading ornament="axe" title="Legacy Slayer" subtitle="Wirf die Axt auf Altlasten aus der PHP-Geschichte" />
 
         <div ref={frame} className="slayer" data-phase={phase} data-hurt={game.lives < LIVES ? game.lives : undefined} tabIndex={-1} role="group" aria-label="Spiel: Legacy Slayer">
           <div className="slayer-hud">
@@ -337,6 +409,12 @@ export const LegacySlayer = () => {
             {targets.map((target) => (
               <TargetView key={target.id} target={target} lanes={game.lanes} onHit={hit} onLeave={(id) => setGame((g) => leave(g, id))} />
             ))}
+            {phase === 'ready' && <Decoys />}
+            {factor > 1 && phase !== 'over' && (
+              <span key={factor} className="slayer-shout">
+                ×{factor}
+              </span>
+            )}
             {phase !== 'over' && axes.map((axe) => (
               <div key={axe.id} className="slayer-axe" data-miss={!axe.target} style={{'--to-x': `${axe.x}px`, '--to-y': `${axe.y}px`} as CSSProperties} onAnimationEnd={() => land(axe)}>
                 <Axe className="h-full w-full" />
@@ -352,30 +430,36 @@ export const LegacySlayer = () => {
 
           {phase !== 'playing' && (
             <div className="slayer-overlay">
-              <div ref={panel} className="paper slayer-panel" tabIndex={-1}>
+              <div
+                ref={panel}
+                className="paper slayer-panel"
+                tabIndex={-1}
+              >
                 {phase === 'ready' && (
                   <>
                     <p className="sr-only">Ein visuelles Reaktionsspiel: Die fliegenden Schilde werden nicht vorgelesen.</p>
                     <div className="slayer-guide">
                       <figure>
-                        <Shield worn className="h-20 w-20" />
+                        <Shield worn />
                         <figcaption>
                           <strong>Rissig?</strong> Axt drauf!
                         </figcaption>
                       </figure>
                       <figure>
-                        <Shield worn={false} className="h-20 w-20" />
+                        <Shield worn={false} />
                         <figcaption>
                           <strong>Goldrand?</strong> Verschonen!
                         </figcaption>
                       </figure>
                     </div>
-                    <button type="button" className="btn btn-wood mt-4" onClick={start}>
+                    <button type="button" className="btn btn-wood slayer-start" onClick={start}>
+                      <Axe className="h-9 w-auto" />
                       Zur Axt greifen
                     </button>
-                    <p className="mt-3 text-base leading-snug text-balance">
+                    <p className="mt-3 text-lg leading-snug text-balance">
                       Du hast {ROUND_MS / 1000} Sekunden. <span className="slayer-touch-hint">Antippen genügt.</span>
                       <span className="slayer-keys-hint">Klick auf den Schild oder drück seine Zahl.</span>
+                      {best > 0 && <strong className="block">Dein Rekord: {best} Punkte</strong>}
                     </p>
                   </>
                 )}
@@ -386,6 +470,9 @@ export const LegacySlayer = () => {
                     <button type="button" className="btn btn-wood mt-4" onClick={resume}>
                       Weiter
                     </button>
+                    <p className="slayer-keys-hint mt-3 text-base">
+                      oder <kbd className="slayer-kbd">Esc</kbd>
+                    </p>
                   </>
                 )}
                 {phase === 'over' && <Result game={game} best={best} isRecord={isRecord} onRestart={start} />}
