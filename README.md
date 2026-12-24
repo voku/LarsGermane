@@ -8,8 +8,9 @@ Lars Germane is a production-ready Vite + React portfolio site with a handcrafte
 - Custom SVG ornaments and themed typography
 - Static Vite build output suitable for CDN or GitHub Pages hosting
 - Automated GitHub Pages deployment workflow
-- Torn-parchment sheets, scorched-earth and oak surfaces: seamless textures plus tiled SVG edge masks in `public/textures/`, composed in `src/index.css` (`.paper`, `.banner`, `.btn`)
-- Immersive layer (`src/Experience.tsx`): intro curtain, canvas ember particles reacting to the cursor, hero parallax (scroll + mouse), scroll-linked timeline, 3D tilt cards, section rail, `Ctrl/⌘+K` command palette and an opt-in synthesized campfire soundscape (Web Audio). All motion respects `prefers-reduced-motion`.
+- Torn-parchment sheets, scorched-earth and oak surfaces: seamless textures plus edge masks (tiled SVG tears, WebP flakes) in `public/textures/`, composed in `src/index.css` (`.paper`, `.banner`, `.btn`)
+- Immersive layer (`src/Experience.tsx`): wooden gate as intro, canvas ember particles reacting to the cursor, hero parallax (scroll + mouse), scroll-linked timeline, 3D tilt cards, section rail, `Ctrl/⌘+K` command palette and an opt-in synthesized campfire soundscape (Web Audio). All motion respects `prefers-reduced-motion`.
+- Print styles: printing the page or saving it as PDF gives a plain CV without pictures and game
 - "Legacy Slayer" mini game (`#slayer`): 45 seconds to throw axes at shields carrying removed or deprecated PHP features while sparing modern ones; playable by touch, mouse or number keys
 
 ## Tech Stack

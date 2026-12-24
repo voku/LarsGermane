@@ -1,30 +1,20 @@
 import {useCallback, useEffect, useRef, useState, type CSSProperties} from 'react';
-import {AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform} from 'motion/react';
-import {
-  Anvil,
-  ArrowUpRight,
-  Brackets,
-  ChevronRight,
-  GitFork,
-  Globe,
-  Hammer,
-  Mail,
-  MapPin,
-  Menu,
-  Rss,
-  ShieldCheck,
-  Type,
-  X,
-} from 'lucide-react';
-import { Github, Linkedin } from './BrandIcons';
+import {AnimatePresence, MotionConfig, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform} from 'motion/react';
+import {ArrowUpRight, Brackets, Check, ChevronRight, Copy, GitFork, Globe, Hammer, Mail, MapPin, Menu, Rss, ShieldCheck, Type, X} from 'lucide-react';
+import {Github, Linkedin} from './BrandIcons';
 import {EducationSection, ExperienceSection} from './CvSections';
-import {CommandPalette, Embers, Intro, Reveal, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection, useScrollLock} from './Experience';
+import {CommandPalette, Embers, Intro, Reveal, RuneBeam, ScrollProgress, SECTIONS, SectionRail, SoundToggle, Tilt, useActiveSection, useScrollLock} from './Experience';
 import {LegacySlayer} from './LegacySlayer';
-import {CrossedAxes, RuneCompass, Rule, SectionHeading, WaxSeal} from './Ornaments';
+import {Axe, CrossedAxes, InitialI, RuneCompass, Rule, SectionHeading, WaxSeal} from './Ornaments';
 
 const getAssetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 const shift = (px: number) => ({'--shift': `${px}px`}) as CSSProperties;
+
+/** Flickering light on top of a campfire in a picture; x and y in percent of the picture. */
+const Firelight = ({x, y, size = 30}: Readonly<{x: number; y: number; size?: number}>) => (
+  <i className="firelight" style={{left: `${x}%`, top: `${y}%`, width: `${size}%`, animationDelay: `${-x * 90}ms`}} />
+);
 
 type NavBarProps = Readonly<{active: string; isOpen: boolean; setIsOpen: (open: boolean) => void}>;
 
@@ -60,10 +50,24 @@ const NavBar = ({active, isOpen, setIsOpen}: NavBarProps) => {
           <span className={`font-cinzel text-base font-bold tracking-wide whitespace-nowrap transition-opacity lg:hidden xl:inline duration-300 ${active || isOpen ? 'opacity-100' : 'opacity-0'}`}>Lars Moelleken</span>
         </a>
 
-        <div className="hidden items-center gap-7 whitespace-nowrap lg:flex">
+        <div className="hidden items-center gap-7 whitespace-nowrap lg:flex min-[1400px]:gap-5">
           {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="nav-link" data-active={active === s.id} aria-current={active === s.id ? 'true' : undefined}>
-              {s.label}
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              className="nav-link"
+              data-active={active === s.id}
+              aria-current={active === s.id ? 'true' : undefined}
+              {...(s.id === 'slayer' && {'aria-label': s.label, title: s.label})}
+            >
+              {s.id === 'slayer' ? (
+                <>
+                  <Axe />
+                  <span className="hidden min-[1400px]:inline">{s.label}</span>
+                </>
+              ) : (
+                s.label
+              )}
             </a>
           ))}
         </div>
@@ -87,13 +91,27 @@ const NavBar = ({active, isOpen, setIsOpen}: NavBarProps) => {
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div id="nav-sheet" className="nav-sheet earth lg:hidden" initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} transition={{duration: 0.2}}>
-            {SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} data-active={active === s.id} onClick={closeMenu}>
-                {s.label}
-              </a>
-            ))}
-            <CrossedAxes className="mt-8 h-14 text-gold-dark" />
+          <motion.div
+            id="nav-sheet"
+            className="nav-sheet lg:hidden"
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.2}}
+          >
+            <motion.div className="paper nav-scroll" initial={{y: -28}} animate={{y: 0}} transition={{duration: 0.4, ease: [0.22, 1, 0.36, 1]}}>
+              {SECTIONS.map((s) => (
+                <a key={s.id} href={`#${s.id}`} data-active={active === s.id} onClick={closeMenu}>
+                  <span className="medallion" aria-hidden="true">
+                    {s.rune}
+                  </span>
+                  <span>
+                    {s.label}
+                    <small>{s.hint}</small>
+                  </span>
+                </a>
+              ))}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -101,13 +119,18 @@ const NavBar = ({active, isOpen, setIsOpen}: NavBarProps) => {
   );
 };
 
-const Hero = () => {
+const Hero = ({ready}: Readonly<{ready: boolean}>) => {
   const reduce = useReducedMotion();
   const {scrollY} = useScroll();
   const bgY = useTransform(scrollY, [0, 900], reduce ? [0, 0] : [0, 140]);
   const textY = useTransform(scrollY, [0, 600], reduce ? [0, 0] : [0, -60]);
-  const textOpacity = useTransform(scrollY, [120, 620], [1, 0]);
+  const textOpacity = useTransform(scrollY, [160, 640], [1, 0]);
   const [mouse, setMouse] = useState({x: 0, y: 0});
+  const rise = (delay: number) => ({
+    initial: reduce ? false : {opacity: 0, y: 24},
+    animate: ready || reduce ? {opacity: 1, y: 0} : undefined,
+    transition: {duration: 0.9, delay},
+  });
 
   return (
     <section
@@ -120,61 +143,69 @@ const Hero = () => {
     >
       <motion.div className="absolute inset-0" style={{y: bgY}}>
         <motion.div
-          className="h-full w-full origin-bottom"
+          className="hero-scene"
           initial={false}
           animate={{x: mouse.x * -18, y: mouse.y * -10, scale: reduce ? 1 : 1.03}}
           transition={{type: 'spring', stiffness: 40, damping: 18}}
         >
-          <picture className="block h-full w-full">
-            <source type="image/webp" media="(min-width: 1536px)" srcSet={getAssetUrl('images/hero/header-xl.webp')} />
-            <source type="image/webp" media="(min-width: 1024px)" srcSet={getAssetUrl('images/hero/header-desktop.webp')} />
-            <source type="image/webp" media="(min-width: 640px)" srcSet={getAssetUrl('images/hero/header-tablet.webp')} />
-            <img
-              src={getAssetUrl('images/hero/header-mobile.webp')}
-              alt="KI-generiertes Porträt von Lars Moelleken als Wikinger"
-              className="hero-image"
-              fetchPriority="high"
-            />
-          </picture>
+          <div className="hero-canvas">
+            <picture>
+              <source type="image/webp" media="(min-width: 1536px)" srcSet={getAssetUrl('images/hero/header-xl.webp')} />
+              <source type="image/webp" media="(min-width: 1024px)" srcSet={getAssetUrl('images/hero/header-desktop.webp')} />
+              <source type="image/webp" media="(min-width: 640px)" srcSet={getAssetUrl('images/hero/header-tablet.webp')} />
+              <img
+                src={getAssetUrl('images/hero/header-mobile.webp')}
+                alt="KI-generiertes Porträt von Lars Moelleken als Wikinger"
+                className="hero-image"
+                fetchPriority="high"
+              />
+            </picture>
+          </div>
         </motion.div>
         <div className="hero-shade" />
+        {/* Above the shade: between picture and shade the animation would force both to be painted anew. */}
+        <div className="hero-scene" aria-hidden="true">
+          <div className="hero-canvas hero-fires">
+            <Firelight x={27} y={77} size={26} />
+            <Firelight x={26.3} y={54} size={14} />
+            <Firelight x={31.9} y={49} size={11} />
+          </div>
+        </div>
       </motion.div>
-      <Embers className="z-[7]" count={22} />
+      <Embers className="z-[7]" count={34} />
       <div className="grain" aria-hidden="true" />
 
-      <RuneCompass className="absolute top-24 right-12 z-[8] hidden h-32 w-32 text-dirt/75 beside:block" />
-
       <motion.div style={{y: textY, opacity: textOpacity}} className="wrap hero-copy">
-        <motion.div initial={reduce ? false : {opacity: 0, y: 24}} animate={{opacity: 1, y: 0}} transition={{duration: 0.9}} className="w-full max-w-3xl">
-          <div className="w-fit">
-            <h1 className="carved">
-              <span className="flex items-center gap-[0.22em]">
-                <CrossedAxes className="h-[0.62em] w-auto shrink-0 text-parchment" />
-                Lars
-              </span>
-              <span className="block">Moelleken</span>
-            </h1>
-            <Rule className="mt-3 beside:mt-7" />
-          </div>
-          <p className="mt-3 font-cinzel text-[13px] leading-relaxed font-bold tracking-[0.08em] text-balance text-parchment-light uppercase [text-shadow:0_1px_4px_#000] sm:text-base beside:mt-6 beside:text-[clamp(1rem,1.3vw,1.125rem)] beside:tracking-[0.12em]">
-            Senior PHP Developer &bull; Software Architect &bull;{' '}
+        <motion.div {...rise(0.1)} className="w-fit">
+          <h1 className="carved">
+            <span className="flex items-center gap-[0.22em]">
+              <CrossedAxes className="h-[0.62em] w-auto shrink-0 text-parchment" />
+              Lars
+            </span>
+            <span className="block">Moelleken</span>
+          </h1>
+          <Rule className="mt-3 beside:mt-7" />
+        </motion.div>
+
+        <motion.div {...rise(0.3)} className="hero-pitch">
+          <p className="hero-roles">
+            <span>Senior PHP Developer</span> <span>Software Architect</span>{' '}
             <a href="#slayer" className="slayer-link">
               Legacy Slayer
             </a>
           </p>
-          <p className="mt-2 text-lg leading-snug text-balance text-parchment-light italic [text-shadow:0_1px_5px_#000] sm:text-xl beside:mt-7 beside:text-2xl">
+          <p className="mt-2 text-lg leading-snug text-balance text-parchment-light italic [text-shadow:0_1px_5px_#000] sm:text-xl beside:mt-6 beside:text-2xl">
             Rund 20 Jahre Backend, Static Analysis &amp; Systemverständnis
           </p>
-        </motion.div>
-
-        <motion.div initial={reduce ? false : {opacity: 0, y: 24}} animate={{opacity: 1, y: 0}} transition={{duration: 0.9, delay: 0.15}} className="flex w-full gap-3 md:gap-4">
-          <a href="#experience" className="btn btn-parchment flex-1 sm:flex-none">
-            Berufsweg
-            <ChevronRight size={20} aria-hidden="true" />
-          </a>
-          <a href="#contact" className="btn btn-wood flex-1 sm:flex-none">
-            Kontakt
-          </a>
+          <div className="mt-5 flex w-full gap-3 md:gap-4 beside:mt-9">
+            <a href="#experience" className="btn btn-parchment flex-1 sm:flex-none">
+              Berufsweg
+              <ChevronRight size={20} aria-hidden="true" />
+            </a>
+            <a href="#contact" className="btn btn-wood flex-1 sm:flex-none">
+              Kontakt
+            </a>
+          </div>
         </motion.div>
       </motion.div>
     </section>
@@ -189,40 +220,39 @@ const facts = [
 
 const About = () => (
   <section id="about" className="banner">
-    <div className="wrap text-center">
-      <div className="paper scrap absolute -top-14 left-4 hidden xl:block" aria-hidden="true">
+    <div className="wrap">
+      <div className="paper scrap absolute -top-10 left-4 hidden xl:block" aria-hidden="true">
         ᛉᛟᛈᚱᛗᚷ
       </div>
       <SectionHeading ornament="chevron" title="Über mich" subtitle="Backend, Architektur und Systemverständnis" />
 
-      <p className="mx-auto max-w-4xl text-xl leading-relaxed font-medium text-pretty md:text-[1.625rem]">
-        Ich bin <strong>Lars Moelleken</strong> aka <strong>voku</strong> &ndash; Senior PHP Developer und Software-Architekt mit rund 20 Jahren Erfahrung in
-        Entwicklung, Modernisierung und stabilem Betrieb geschäftskritischer Anwendungen. Mein Schwerpunkt liegt auf großen Legacy-Codebases, klaren
-        Typverträgen, statischer Analyse, automatisierten Tests, CI/CD und sicheren Enterprise-Integrationen.
-      </p>
+      <div className="about">
+        <p className="about-text">
+          <InitialI className="initial" />
+          <span className="sr-only">Ich</span>
+          <span aria-hidden="true" className="select-none">
+            ch
+          </span>{' '}
+          bin <strong>Lars Moelleken</strong> aka <strong>voku</strong> &ndash; Senior PHP Developer und Software-Architekt mit
+          rund 20 Jahren Erfahrung in Entwicklung, Modernisierung und stabilem Betrieb geschäftskritischer Anwendungen. Mein Schwerpunkt liegt auf großen
+          Legacy-Codebases, klaren Typverträgen, statischer Analyse, automatisierten Tests, CI/CD und sicheren Enterprise-Integrationen.
+        </p>
 
-      <dl className="mx-auto mt-12 grid max-w-4xl gap-y-5 border-t border-ink/25 pt-8 sm:grid-cols-3 sm:divide-x sm:divide-ink/25">
-        {facts.map((fact) => (
-          <div key={fact.label} className="px-4">
-            <dt className="card-kicker">{fact.label}</dt>
-            <dd className="mt-1 text-xl font-semibold">{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
+        <dl className="paper facts" style={shift(-510)}>
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt className="card-kicker">{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   </section>
 );
 
+/** The first project gets the large sheet. */
 const projects = [
-  {
-    icon: Type,
-    title: 'Portable UTF-8',
-    desc: 'Performante Unicode-String-Funktionen für PHP – gemacht für saubere, portable UTF-\u20608-Verarbeitung.',
-    link: 'https://github.com/voku/portable-utf8',
-    image: 'images/projects/portable-utf8.webp',
-    alt: 'Handwerker am Lagerfeuer in einem Wikingerdorf – Sinnbild für sorgfältige Textverarbeitung.',
-    position: '50% 60%',
-  },
   {
     icon: ShieldCheck,
     title: 'Anti-XSS',
@@ -230,7 +260,16 @@ const projects = [
     link: 'https://github.com/voku/anti-xss',
     image: 'images/projects/anti-xss.webp',
     alt: 'Lars als Wikinger-Wächter mit Schwert vor Langhäusern – Sinnbild für Schutz.',
-    position: '100% 0%',
+    position: '100% 12%',
+  },
+  {
+    icon: Type,
+    title: 'Portable UTF-8',
+    desc: 'Performante Unicode-String-Funktionen für PHP – gemacht für saubere, portable UTF-\u20608-Verarbeitung.',
+    link: 'https://github.com/voku/portable-utf8',
+    image: 'images/projects/portable-utf8.webp',
+    alt: 'Handwerker am Lagerfeuer in einem Wikingerdorf – Sinnbild für sorgfältige Textverarbeitung.',
+    position: '52% 60%',
   },
   {
     icon: Brackets,
@@ -262,36 +301,38 @@ const currentProjects = [
 ] as const;
 
 const Projects = () => (
-  <section id="projects" className="section pb-16">
+  <section id="projects" className="section">
     <div className="wrap">
       <SectionHeading title="Projekte" subtitle="Open Source, Static Analysis und Agent Engineering" />
 
-      <div className="grid gap-8 md:grid-cols-3 md:gap-5 lg:gap-8">
+      <div className="works">
         {projects.map((p, i) => (
-          <Reveal key={p.title} delay={i * 0.1}>
+          <Reveal key={p.title} delay={i * 0.12}>
             <Tilt>
-              <article className="paper flex h-full flex-col p-3 pb-7 text-center" style={shift(i * -290)}>
+              <article className="paper work" data-lead={i === 0} style={shift(i * -290)}>
                 <div className="print">
                   <img src={getAssetUrl(p.image)} alt={p.alt} loading="lazy" style={{objectPosition: p.position}} />
                 </div>
-                <span className="stamp">
+                <span className="medallion work-stamp">
                   <p.icon size={26} aria-hidden="true" />
                 </span>
-                <h3 className="card-title mt-4 px-3 uppercase">{p.title}</h3>
-                <p className="mt-2 mb-6 grow px-3 text-lg leading-snug text-pretty">{p.desc}</p>
-                <a href={p.link} target="_blank" rel="noreferrer" className="btn btn-wood mx-3 px-3" aria-label={`Mehr erfahren: ${p.title}`}>
-                  Mehr erfahren
-                  <ChevronRight size={18} aria-hidden="true" className="text-gold md:hidden lg:block" />
-                </a>
+                <div className="work-text">
+                  <h3 className="card-title uppercase">{p.title}</h3>
+                  <p>{p.desc}</p>
+                  <a href={p.link} target="_blank" rel="noreferrer" className="btn btn-wood" aria-label={`Mehr erfahren: ${p.title}`}>
+                    Mehr erfahren
+                    <ChevronRight size={18} aria-hidden="true" className="text-gold" />
+                  </a>
+                </div>
               </article>
             </Tilt>
           </Reveal>
         ))}
       </div>
 
-      <div className="mt-10 grid gap-5 md:grid-cols-3 lg:gap-8">
-        {currentProjects.map((project, i) => (
-          <a key={project.title} href={project.link} target="_blank" rel="noreferrer" className="plank" style={shift(i * -370)}>
+      <Reveal className="board mt-10 lg:mt-12">
+        {currentProjects.map((project) => (
+          <a key={project.title} href={project.link} target="_blank" rel="noreferrer" className="board-link">
             <h3 className="card-title flex items-start justify-between gap-3 text-gold-light">
               {project.title}
               <ArrowUpRight size={22} aria-hidden="true" className="shrink-0" />
@@ -299,16 +340,15 @@ const Projects = () => (
             <p className="mt-2 text-lg leading-snug text-parchment-light">{project.desc}</p>
           </a>
         ))}
-      </div>
-
-      <p className="mt-16 text-center font-runic text-xl tracking-[0.3em] text-parchment-dark md:text-3xl md:tracking-[0.5em]" aria-hidden="true">
-        XXV ᛏᛒᚱᛗᚱᚾ ᛒᚠᚱᚷᛏ
-      </p>
+      </Reveal>
     </div>
   </section>
 );
 
-const stackSkills = ['PHP 8.x', 'MariaDB', 'Linux', 'Docker', 'PHPStan', 'CI/CD', 'LDAP', 'M365'] as const;
+const stack = [
+  {label: 'Werkzeuge & Plattformen', tags: ['PHP 8.x', 'MariaDB/MySQL', 'Linux', 'Docker', 'LDAP/AD', 'M365/Exchange', 'PowerShell']},
+  {label: 'Feste Qualitätsgates', tags: ['PHPStan max', 'PHPUnit', 'Codeception', 'Präzise PHPDocs', 'CI/CD']},
+] as const;
 
 const skillGroups = [
   {
@@ -318,16 +358,6 @@ const skillGroups = [
     points: [
       'Langjährig gepflegte PHP-Libraries mit Fokus auf Unicode, Sicherheit, Typisierung und stabile APIs',
       'Agent-Engineering- und PHPStan-Werkzeuge für überprüfbare Entwicklung statt Prompt-Magie',
-    ],
-  },
-  {
-    icon: Anvil,
-    title: 'Tech Stack',
-    kicker: 'Werkzeuge & Plattformen',
-    tags: stackSkills,
-    points: [
-      'PHP 8.x, MariaDB/MySQL, Linux, Docker, LDAP/AD, M365/Exchange und PowerShell',
-      'PHPStan max, PHPUnit, Codeception, präzise PHPDocs und CI/CD als feste Qualitätsgates',
     ],
   },
   {
@@ -342,31 +372,43 @@ const skillGroups = [
 ] as const;
 
 const Skills = () => (
-  <section id="skills" className="section pt-0">
+  <section id="skills" className="section">
     <div className="wrap">
-      <Rule className="mb-[clamp(64px,7vw,96px)] text-parchment-dark" />
       <SectionHeading ornament="sword" title="Fähigkeiten" subtitle="Woran ich arbeite und wofür ich stehe" />
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr_1fr]">
-        {skillGroups.map((group, i) => (
-          <Reveal key={group.title} delay={i * 0.1}>
-            <div className="paper h-full px-6 py-8 md:px-8" style={shift(-120 - i * 260)}>
-              <div className="flex items-start justify-between gap-4 border-b border-ink/25 pb-4">
-                <div>
-                  <h3 className="card-title uppercase">{group.title}</h3>
-                  <p className="card-kicker mt-1">{group.kicker}</p>
-                </div>
-                <group.icon size={34} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-rust" />
-              </div>
-              {'tags' in group ? (
-                <ul className="mt-5 flex flex-wrap gap-2">
-                  {group.tags.map((tag) => (
-                    <li key={tag} className="tag">
+      <Reveal className="board bench">
+        <h3 className="card-title text-2xl text-gold-light uppercase md:text-3xl">Tech Stack</h3>
+        <dl>
+          {stack.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>
+                <ul className="flex flex-wrap gap-x-3 gap-y-4 md:gap-x-4">
+                  {row.tags.map((tag, i) => (
+                    <li key={tag} className="paper tag" style={{...shift(i * -137), rotate: `${((i * 5) % 4) - 1.5}deg`}}>
                       {tag}
                     </li>
                   ))}
                 </ul>
-              ) : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Reveal>
+
+      <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2 lg:mt-12 lg:gap-10">
+        {skillGroups.map((group, i) => (
+          <Reveal key={group.title} delay={i * 0.12}>
+            <div className="paper h-full px-6 py-8 md:px-9 md:py-10" style={shift(-120 - i * 260)}>
+              <div className="flex items-center gap-4 border-b border-ink/25 pb-5">
+                <span className="medallion">
+                  <group.icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="card-title uppercase md:max-lg:text-lg">{group.title}</h3>
+                  <p className="card-kicker">{group.kicker}</p>
+                </div>
+              </div>
               <ul className="marks mt-5 text-lg leading-snug">
                 {group.points.map((point) => (
                   <li key={point}>{point}</li>
@@ -381,12 +423,11 @@ const Skills = () => (
 );
 
 const Quote = () => (
-  <section className="section pb-10 text-center">
-    <Reveal className="wrap">
-      <WaxSeal className="mx-auto h-24 w-24 -rotate-12 drop-shadow-[0_8px_10px_rgb(0_0_0/0.7)]" />
-      <figure className="mt-8">
-        <blockquote className="text-3xl leading-snug text-balance text-parchment-light italic md:text-5xl">„There is nothing good unless you do it.“</blockquote>
-        <figcaption className="mt-5 font-cinzel text-base font-bold tracking-wider text-parchment-dark">Erich Kästner</figcaption>
+  <section className="wrap quote">
+    <Reveal>
+      <figure>
+        <blockquote>„There is nothing good unless you do it.“</blockquote>
+        <figcaption>Erich Kästner</figcaption>
       </figure>
     </Reveal>
   </section>
@@ -399,47 +440,85 @@ const socials = [
   {label: 'moelleken.org', href: 'https://moelleken.org/', icon: Globe},
 ] as const;
 
+const MAIL = 'lars@moelleken.org';
+
+const CopyMail = () => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = () => navigator.clipboard?.writeText(MAIL).then(() => setCopied(true), () => undefined);
+  return (
+    <button type="button" className="letter-copy" onClick={copy}>
+      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+      <span aria-live="polite">{copied ? 'Kopiert' : 'Adresse kopieren'}</span>
+    </button>
+  );
+};
+
 const Contact = () => (
-  <section id="contact" className="relative overflow-hidden">
-    <div className="contact-scene">
-      <img src={getAssetUrl('images/contact-bg.webp')} alt="" loading="lazy" className="h-full w-full object-cover" />
-      <div className="contact-shade" />
-    </div>
+  <section id="contact" className="wrap pb-8">
+    <Reveal className="letter-wrap">
+      <div className="paper letter" style={shift(-210)}>
+        <SectionHeading ornament="chevron" title="Kontakt" subtitle="Lass uns über belastbare Software sprechen." />
+        <a href={`mailto:${MAIL}`} className="btn btn-wood letter-mail">
+          <Mail size={24} aria-hidden="true" />
+          {MAIL}
+        </a>
+        <div className="letter-foot">
+          <CopyMail />
+          <p>
+            <MapPin size={18} aria-hidden="true" />
+            Voerde (NRW), Deutschland
+          </p>
+        </div>
+        <WaxSeal className="letter-seal" />
+      </div>
+    </Reveal>
 
-    <div className="wrap pt-[clamp(120px,15vw,220px)] pb-8 text-center">
-      <SectionHeading title="Kontakt" subtitle="Lass uns über belastbare Software sprechen." />
+    <ul className="board socials">
+      {socials.map((s) => (
+        <li key={s.label}>
+          <a href={s.href} target="_blank" rel="noreferrer">
+            <s.icon size={22} aria-hidden="true" />
+            {s.label}
+          </a>
+        </li>
+      ))}
+    </ul>
 
-      <a href="mailto:lars@moelleken.org" className="btn btn-parchment font-body text-xl font-semibold tracking-normal normal-case">
-        <Mail size={20} aria-hidden="true" />
-        lars@moelleken.org
-      </a>
-
-      <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-9 gap-y-1 text-xl">
-        {socials.map((s) => (
-          <li key={s.label}>
-            <a href={s.href} target="_blank" rel="noreferrer" className="contact-link">
-              <s.icon size={22} aria-hidden="true" />
-              {s.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-
-      <p className="contact-link mt-3 text-xl">
-        <MapPin size={22} aria-hidden="true" />
-        Voerde (NRW), Deutschland
-      </p>
-
-      <footer className="mt-[clamp(96px,14vw,200px)] border-t border-parchment/20 pt-6 text-base text-parchment-dark">
-        © 2026 Lars Moelleken • Open Source • Static Analysis • Legacy Slayer
-      </footer>
-    </div>
+    <footer className="mt-[230px] text-center text-base text-parchment-light">© 2026 Lars Moelleken • Open Source • Static Analysis • Legacy Slayer</footer>
   </section>
+);
+
+/** The page ends where it began: in the village, now by firelight. */
+const Finale = () => (
+  <div className="finale">
+    <div className="finale-scene" aria-hidden="true">
+      <div className="finale-canvas">
+        <img src={getAssetUrl('images/contact-bg.webp')} alt="" loading="lazy" />
+      </div>
+      <div className="finale-shade" />
+      <div className="finale-canvas">
+        <Firelight x={53.9} y={75} size={30} />
+        <Firelight x={53.5} y={50} size={14} />
+        <Firelight x={58.7} y={46} size={10} />
+        <Firelight x={6} y={45} size={13} />
+      </div>
+      <Embers count={30} />
+    </div>
+    <Quote />
+    <Contact />
+  </div>
 );
 
 export default function App() {
   const active = useActiveSection();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
+  const openGate = useCallback(() => setGateOpen(true), []);
   // The sections do not exist yet when the browser looks for the #hash of a shared link.
   useEffect(() => {
     const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
@@ -447,26 +526,32 @@ export default function App() {
     if (!target || visit?.type !== 'navigate') return;
     const jump = () => target.scrollIntoView({behavior: 'instant'});
     jump();
+    // The web fonts change the height of everything above: follow, unless the visitor has moved on.
     const landed = window.scrollY;
-    void document.fonts.ready.then(() => window.scrollY === landed && jump());
+    const {top} = target.getBoundingClientRect();
+    void document.fonts.ready.then(() => {
+      if (window.scrollY === landed || Math.abs(target.getBoundingClientRect().top - top) < 120) jump();
+    });
   }, []);
   return (
-    <div className="earth overflow-x-clip selection:bg-gold selection:text-dirt">
-      <Intro />
-      <ScrollProgress />
-      <NavBar active={active} isOpen={menuOpen} setIsOpen={setMenuOpen} />
-      <SectionRail active={active} />
-      <main inert={menuOpen}>
-        <Hero />
-        <About />
-        <ExperienceSection />
-        <Projects />
-        <Skills />
-        <LegacySlayer />
-        <EducationSection />
-        <Quote />
-        <Contact />
-      </main>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="earth overflow-x-clip selection:bg-gold selection:text-dirt">
+        <Intro onOpen={openGate} />
+        <ScrollProgress />
+        <NavBar active={active} isOpen={menuOpen} setIsOpen={setMenuOpen} />
+        <SectionRail active={active} />
+        <main inert={menuOpen}>
+          <Hero ready={gateOpen} />
+          <About />
+          <ExperienceSection />
+          <Projects />
+          <RuneBeam>XXV ᛏᛒᚱᛗᚱᚾ ᛒᚠᚱᚷᛏ</RuneBeam>
+          <Skills />
+          <LegacySlayer />
+          <EducationSection />
+          <Finale />
+        </main>
+      </div>
+    </MotionConfig>
   );
 }

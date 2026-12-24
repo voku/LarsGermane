@@ -1,16 +1,34 @@
-import {useId, type ReactNode} from 'react';
+import {useId, type CSSProperties} from 'react';
 
 type SvgProps = Readonly<{className?: string}>;
 
 const AXE_HEAD =
   'M-2.6 -39 C5 -39 14 -42 24 -49 C32 -38 33 -18 23 -3 C20 -14 13 -21 2.6 -23 L-2.6 -23 Z M-2.6 -38 L-7.5 -36.5 L-7.5 -25.5 L-2.6 -24 Z';
 
+const AxeHead = () => (
+  <>
+    <path d={AXE_HEAD} fill="#d9c9ab" stroke="#2a1508" strokeWidth="1.2" />
+    <path d="M24 -49 C32 -38 33 -18 23 -3 C27 -18 27 -35 24 -49 Z" fill="#fff6e2" />
+  </>
+);
+
 /** A single bearded axe, upright. */
 export const Axe = ({className = ''}: SvgProps) => (
   <svg viewBox="-28 -52 56 104" className={className} aria-hidden="true">
-    <path d="M-1.9 -44 L1.9 -44 L2.6 50 L-2.6 50 Z" fill="#7b4a26" stroke="#2a1508" strokeWidth="1" />
-    <path d={AXE_HEAD} fill="#d9c9ab" stroke="#2a1508" strokeWidth="1.2" />
-    <path d="M24 -49 C32 -38 33 -18 23 -3 C27 -18 27 -35 24 -49 Z" fill="#fff6e2" />
+    <path d="M-2.2 -44 L2.2 -44 L2.9 50 L-2.9 50 Z" fill="#b57b48" stroke="#2a1508" strokeWidth="1" />
+    <AxeHead />
+  </svg>
+);
+
+/** The same axe with a long shaft, lying flat, blade pointing right. */
+const LongAxe = ({className = ''}: SvgProps) => (
+  <svg viewBox="-190 -36 244 72" className={className} aria-hidden="true">
+    <path d="M-186 -3.2 L44 -2 L44 2 L-186 3.2 Q-190 0 -186 -3.2 Z" fill="#8a5630" stroke="#2a1508" strokeWidth="1" />
+    <path d="M-170 -4 h52 v8 h-52 Z" fill="#7c2f1c" stroke="#2a1508" strokeWidth="0.8" />
+    <path d="M-164 -4 l5 8 M-154 -4 l5 8 M-144 -4 l5 8 M-134 -4 l5 8 M-124 -4 l5 8" stroke="#e0b878" strokeWidth="1.2" />
+    <g transform="rotate(90)">
+      <AxeHead />
+    </g>
   </svg>
 );
 
@@ -145,7 +163,7 @@ export const WaxSeal = ({className = ''}: SvgProps) => {
   );
 };
 
-/** Dot – line – diamond rule used below the name and between blocks. */
+/** Line – diamond – line rule used below the name. */
 export const Rule = ({className = ''}: SvgProps) => (
   <div className={`rule ${className}`} aria-hidden="true">
     <i />
@@ -154,19 +172,82 @@ export const Rule = ({className = ''}: SvgProps) => (
   </div>
 );
 
-export const SectionHeading = ({
-  title,
-  subtitle,
-  ornament = 'line',
-  children,
-}: Readonly<{title: string; subtitle: string; ornament?: 'line' | 'sword' | 'chevron'; children?: ReactNode}>) => (
-  <header className="section-heading">
-    <div className="section-heading-row" data-ornament={ornament}>
-      {ornament === 'sword' ? <Sword className="heading-sword" /> : <span className="heading-ornament" aria-hidden="true" />}
+const band = (side: number, from: number, to: number) => `M60 ${from} C${60 + side * 46} ${from + 8} ${60 + side * 46} ${to - 8} 60 ${to}`;
+const LEFT_BAND = `${band(-1, 8, 43)} ${band(1, 43, 77)} ${band(-1, 77, 112)}`;
+const RIGHT_BAND = `${band(1, 8, 43)} ${band(-1, 43, 77)} ${band(1, 77, 112)}`;
+
+const Ribbon = ({d, clip}: Readonly<{d: string; clip?: string}>) => (
+  <g fill="none" clipPath={clip}>
+    <path d={d} stroke="#240d06" strokeWidth="13" />
+    <path d={d} stroke="#d3a855" strokeWidth="9.5" />
+    <path d={d} stroke="#7a5420" strokeWidth="1.4" />
+  </g>
+);
+
+/** Illuminated initial I: two ribbons woven around the letter, as in a medieval manuscript. */
+export const InitialI = ({className = ''}: SvgProps) => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-ground`}>
+          <stop offset="0" stopColor="#8f3a1e" />
+          <stop offset="1" stopColor="#4a160b" />
+        </radialGradient>
+        <clipPath id={`${id}-upper`}>
+          <rect x="40" y="29" width="40" height="28" />
+        </clipPath>
+        <clipPath id={`${id}-lower`}>
+          <rect x="40" y="63" width="40" height="28" />
+        </clipPath>
+      </defs>
+      <rect x="1.5" y="1.5" width="117" height="117" fill={`url(#${id}-ground)`} stroke="#240d06" strokeWidth="3" />
+      <Ribbon d={RIGHT_BAND} />
+      <Ribbon d={LEFT_BAND} />
+      <path
+        d="M36 13 H84 V20 C75 21 72 24 72 33 V87 C72 96 75 99 84 100 V107 H36 V100 C45 99 48 96 48 87 V33 C48 24 45 21 36 20 Z"
+        fill="#f7e6ca"
+        stroke="#240d06"
+        strokeWidth="2.6"
+      />
+      <Ribbon d={RIGHT_BAND} clip={`url(#${id}-upper)`} />
+      <Ribbon d={LEFT_BAND} clip={`url(#${id}-lower)`} />
+      <path d="M6 6 H114 V114 H6 Z" fill="none" stroke="#e8c27a" strokeWidth="2.4" />
+      {[
+        [6, 6],
+        [114, 6],
+        [114, 114],
+        [6, 114],
+      ].map(([x, y]) => (
+        <path key={`${x}-${y}`} d="M0 -7 L7 0 L0 7 L-7 0 Z" transform={`translate(${x} ${y})`} fill="#e8c27a" stroke="#240d06" strokeWidth="1.4" />
+      ))}
+    </svg>
+  );
+};
+
+/** Runes cut by hand: every one sits a little differently. */
+export const Runes = ({children}: Readonly<{children: string}>) =>
+  [...children].map((rune, i) => (
+    <span key={i} className="rune" style={{'--i': i, rotate: `${((i * 37) % 9) - 4}deg`, translate: `0 ${((i * 23) % 7) - 3}px`} as CSSProperties}>
+      {rune}
+    </span>
+  ));
+
+type Ornament = 'line' | 'sword' | 'axe' | 'chevron';
+
+const HeadingOrnament = ({kind}: Readonly<{kind: Ornament}>) => {
+  if (kind === 'sword') return <Sword className="heading-weapon" />;
+  if (kind === 'axe') return <LongAxe className="heading-weapon" />;
+  return <span className="heading-ornament" aria-hidden="true" />;
+};
+
+export const SectionHeading = ({title, subtitle, ornament = 'line'}: Readonly<{title: string; subtitle: string; ornament?: Ornament}>) => (
+  <header className="section-heading" data-ornament={ornament}>
+    <div className="section-heading-row">
+      <HeadingOrnament kind={ornament} />
       <h2>{title}</h2>
-      {ornament === 'sword' ? <Sword className="heading-sword" /> : <span className="heading-ornament" aria-hidden="true" />}
+      <HeadingOrnament kind={ornament} />
     </div>
     <p>{subtitle}</p>
-    {children}
   </header>
 );

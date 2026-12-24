@@ -1,28 +1,30 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {AnimatePresence, motion, useReducedMotion, useScroll, useSpring} from 'motion/react';
-import {Command, Flame, FlameKindling} from 'lucide-react';
+import {AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTransform} from 'motion/react';
+import {ArrowUpRight, Command, Flame, FlameKindling} from 'lucide-react';
+import {RuneCompass, Runes} from './Ornaments';
 
 export const SECTIONS = [
-  {id: 'about', label: 'Über mich', hint: 'Wer ist voku?'},
-  {id: 'experience', label: 'Berufsweg', hint: 'Von Linux-Betrieb zur Architektur'},
-  {id: 'projects', label: 'Projekte', hint: 'Open Source & Agent Engineering'},
-  {id: 'skills', label: 'Fähigkeiten', hint: 'Stack & Schwerpunkte'},
-  {id: 'education', label: 'Ausbildung', hint: 'Fundament'},
-  {id: 'contact', label: 'Kontakt', hint: 'Lass uns sprechen'},
+  {id: 'about', label: 'Über mich', hint: 'Wer ist voku?', rune: 'ᛗ'},
+  {id: 'experience', label: 'Berufsweg', hint: 'Vom Linux-Betrieb zur Architektur', rune: 'ᚱ'},
+  {id: 'projects', label: 'Projekte', hint: 'Open Source & Agent Engineering', rune: 'ᚲ'},
+  {id: 'skills', label: 'Fähigkeiten', hint: 'Stack & Schwerpunkte', rune: 'ᚢ'},
+  {id: 'slayer', label: 'Legacy Slayer', hint: 'Wirf die Axt', rune: 'ᛏ'},
+  {id: 'education', label: 'Ausbildung', hint: 'Fundament', rune: 'ᚨ'},
+  {id: 'contact', label: 'Kontakt', hint: 'Lass uns sprechen', rune: 'ᚷ'},
 ] as const;
 
 const LINKS = [
-  {label: 'GitHub · voku', href: 'https://github.com/voku'},
-  {label: 'LinkedIn', href: 'https://www.linkedin.com/in/larsmoelleken/'},
-  {label: 'Blog · suckup.de', href: 'https://suckup.de/'},
-  {label: 'E-Mail schreiben', href: 'mailto:lars@moelleken.org'},
+  {label: 'GitHub', hint: 'voku', href: 'https://github.com/voku'},
+  {label: 'LinkedIn', hint: 'larsmoelleken', href: 'https://www.linkedin.com/in/larsmoelleken/'},
+  {label: 'Blog', hint: 'suckup.de', href: 'https://suckup.de/'},
+  {label: 'E-Mail', hint: 'lars@moelleken.org', href: 'mailto:lars@moelleken.org'},
 ] as const;
 
 const useCoarsePointer = () =>
   useMemo(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches, []);
 
-/** Smooth scroll that uses the View Transitions API when available. */
+/** Smooth scroll, or an instant jump for visitors who prefer reduced motion. */
 export const goTo = (id: string) => {
   const el = document.getElementById(id);
   if (!el) return;
@@ -178,7 +180,7 @@ export const Reveal = ({children, delay = 0, className = ''}: Readonly<{children
       className={className}
       initial={reduce ? false : {opacity: 0, y: 32}}
       whileInView={{opacity: 1, y: 0}}
-      viewport={{once: true, margin: '-80px'}}
+      viewport={{once: true, margin: '-80px 0px'}}
       transition={{duration: 0.7, delay, ease: [0.22, 1, 0.36, 1]}}
     >
       {children}
@@ -196,8 +198,8 @@ export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; 
     const r = el.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width;
     const py = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(0.5 - py) * 5}deg`);
-    el.style.setProperty('--ry', `${(px - 0.5) * 6}deg`);
+    el.style.setProperty('--rx', `${(0.5 - py) * 8}deg`);
+    el.style.setProperty('--ry', `${(px - 0.5) * 9}deg`);
   }, []);
   const reset = useCallback(() => {
     const el = ref.current;
@@ -210,6 +212,24 @@ export const Tilt = ({children, className = ''}: Readonly<{children: ReactNode; 
       <div ref={ref} className="tilt">
         {children}
       </div>
+    </div>
+  );
+};
+
+/** A beam across the page. Its runes catch fire while it scrolls into view. */
+export const RuneBeam = ({children}: Readonly<{children: string}>) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const {scrollYProgress} = useScroll({target: ref, offset: ['start 92%', 'start 42%']});
+  const burning = useTransform(scrollYProgress, (p) => `inset(-60% ${(1 - p) * 100}% -60% 0)`);
+  return (
+    <div ref={ref} className="beam" aria-hidden="true">
+      <p>
+        <Runes>{children}</Runes>
+      </p>
+      <motion.p className="beam-lit" style={reduce ? undefined : {clipPath: burning}}>
+        <Runes>{children}</Runes>
+      </motion.p>
     </div>
   );
 };
@@ -301,12 +321,12 @@ export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
+  const list = useRef<HTMLUListElement>(null);
 
   const items = useMemo(
     () => [
-      ...SECTIONS.map((s) => ({key: s.id, label: s.label, hint: s.hint, run: () => goTo(s.id)})),
-      {key: 'slayer', label: 'Legacy Slayer', hint: 'Wirf die Axt', run: () => goTo('slayer')},
-      ...LINKS.map((l) => ({key: l.href, label: l.label, hint: 'extern', run: () => window.open(l.href, l.href.startsWith('mailto') ? '_self' : '_blank', 'noreferrer')})),
+      ...SECTIONS.map((s) => ({key: s.id as string, label: s.label as string, hint: s.hint as string, rune: s.rune as string | null, run: () => goTo(s.id)})),
+      ...LINKS.map((l) => ({key: l.href, label: l.label, hint: l.hint, rune: null, run: () => window.open(l.href, l.href.startsWith('mailto') ? '_self' : '_blank', 'noreferrer')})),
     ],
     [],
   );
@@ -329,6 +349,10 @@ export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
       onOpen();
     }
   }, [open, onOpen]);
+  // Low windows clip the list.
+  useEffect(() => {
+    list.current?.querySelector('[data-active="true"]')?.scrollIntoView({block: 'nearest', behavior: 'instant'});
+  }, [open, idx, q]);
 
   const choose = (i: number) => {
     results[i]?.run();
@@ -373,17 +397,31 @@ export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
                   placeholder="Wohin soll die Reise gehen?"
                   className="palette-input"
                 />
-                <ul>
+                <ul ref={list}>
                   {results.map((r, i) => (
                     <li key={r.key}>
-                      <button type="button" data-active={i === idx} onMouseEnter={() => setIdx(i)} onClick={() => choose(i)} className="palette-item">
-                        <span>{r.label}</span>
-                        <span className="opacity-60">{r.hint}</span>
+                      <button type="button" data-active={i === idx} onMouseMove={() => setIdx(i)} onClick={() => choose(i)} className="palette-item">
+                        <span className="medallion" aria-hidden="true">
+                          {r.rune ?? <ArrowUpRight size={18} />}
+                        </span>
+                        <span className="palette-label">{r.label}</span>
+                        <span className="palette-hint">{r.hint}</span>
                       </button>
                     </li>
                   ))}
-                  {results.length === 0 && <li className="p-4 text-center opacity-60">Nichts gefunden.</li>}
+                  {results.length === 0 && <li className="p-6 text-center">Hier endet die Karte. Kein Treffer.</li>}
                 </ul>
+                <p className="palette-keys" aria-hidden="true">
+                  <span>
+                    <kbd>↑</kbd> <kbd>↓</kbd> Wählen
+                  </span>
+                  <span>
+                    <kbd>↵</kbd> Reisen
+                  </span>
+                  <span>
+                    <kbd>Esc</kbd> Schließen
+                  </span>
+                </p>
               </motion.div>
             </motion.div>
           )}
@@ -395,9 +433,12 @@ export const CommandPalette = ({onOpen}: Readonly<{onOpen: () => void}>) => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Intro curtain: fire-lit title card that lifts away                  */
+/* Intro: a wooden gate that swings open onto the village              */
 /* ------------------------------------------------------------------ */
-export const Intro = () => {
+const GATE_MS = 2000;
+const GATE_EASE = [0.76, 0, 0.24, 1] as const;
+
+export const Intro = ({onOpen}: Readonly<{onOpen: () => void}>) => {
   const reduce = useReducedMotion();
   const [show, setShow] = useState(() => {
     try {
@@ -408,35 +449,39 @@ export const Intro = () => {
   });
   useScrollLock(show);
   useEffect(() => {
-    if (!show) return;
-    const t = setTimeout(() => {
-      setShow(false);
-      try {
-        sessionStorage.setItem('intro-seen', '1');
-      } catch {
-        /* storage unavailable */
-      }
-    }, 2200);
+    if (!show) {
+      onOpen();
+      return;
+    }
+    const t = setTimeout(() => setShow(false), GATE_MS);
+    try {
+      sessionStorage.setItem('intro-seen', '1');
+    } catch {
+      /* storage unavailable */
+    }
     return () => clearTimeout(t);
-  }, [show]);
+  }, [show, onOpen]);
   return (
     <AnimatePresence>
       {show && (
-        <motion.div
-          className="intro"
-          exit={{clipPath: 'inset(0 0 100% 0)'}}
-          initial={{clipPath: 'inset(0 0 0% 0)'}}
-          transition={{duration: 1, ease: [0.76, 0, 0.24, 1]}}
-          onClick={() => setShow(false)}
-          aria-hidden="true"
-        >
+        <motion.div className="intro" exit="open" onClick={() => setShow(false)} aria-hidden="true">
+          {(['left', 'right'] as const).map((side) => (
+            <motion.div
+              key={side}
+              className="gate"
+              data-side={side}
+              variants={{open: {x: side === 'left' ? '-103%' : '103%'}}}
+              transition={{duration: 1, delay: 0.12, ease: GATE_EASE}}
+            />
+          ))}
+          <motion.div className="intro-crest" variants={{open: {opacity: 0, scale: 1.25}}} transition={{duration: 0.4}}>
+            <RuneCompass className="intro-compass" />
+            <p className="intro-name">
+              <Runes>ᛚᚨᚱᛊ ᛗᛟᛖᛚᛚᛖᚲᛖᚾ</Runes>
+            </p>
+            <p className="intro-line">Betritt das Dorf</p>
+          </motion.div>
           <Embers count={50} />
-          <motion.p initial={{opacity: 0, letterSpacing: '0.6em'}} animate={{opacity: 1, letterSpacing: '0.3em'}} transition={{duration: 1.6}} className="font-runic text-parchment/70 text-2xl md:text-4xl">
-            ᛚᚨᚱᛊ ᛗᛟᛈᛚᛚᛖᚲᛖᚾ
-          </motion.p>
-          <motion.p initial={{opacity: 0}} animate={{opacity: 1}} transition={{delay: 0.6, duration: 1}} className="mt-4 font-cinzel text-xs tracking-[0.4em] text-gold-dark">
-            BETRITT DAS DORF
-          </motion.p>
         </motion.div>
       )}
     </AnimatePresence>

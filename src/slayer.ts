@@ -192,7 +192,7 @@ export const leave = (g: Game, id: number): Game => {
   return target.state === 'flying' && target.relic.legacy ? {...g, targets, streak: 0, news: {relic: target.relic, kind: 'escaped'}} : {...g, targets};
 };
 
-const RANKS = [
+export const RANKS = [
   {from: 1000, title: 'Legacy Slayer', line: 'Diesen Titel trug bisher nur einer im Dorf.'},
   {from: 650, title: 'Jarl', line: 'PHPStan max, null Fehler. Das Dorf schläft ruhig.'},
   {from: 350, title: 'Huskarl', line: 'Dir vertraut man auch die alte Codebase an.'},
@@ -201,3 +201,6 @@ const RANKS = [
 ] as const;
 
 export const rankFor = (score: number) => RANKS.find((r) => score >= r.from) ?? RANKS[RANKS.length - 1];
+
+/** The next title to earn, or undefined at the top. */
+export const nextRank = (score: number) => RANKS.filter((r) => score < r.from).at(-1);
